@@ -1,0 +1,34 @@
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 200;
+  word-spacing :normal;
+
+  color-scheme: light dark;
+  /* color: rgba(255, 255, 255, 0.87); */
+  /* background-color: #F8FAFC; */
+  /* background-color: #FCFBFF; */
+  /* background-color: #f2d5c9; */
+  /* background-color: #f7e9e3; */
+  background-color:#FFF1F0 ;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --SteelBlue: #6696C5;
+  --LightBlue: #D9EAFD;
+  --LightGray: #F5F5F5;
+  --DarkGray:  #1E1E1E;
+  --LightSlateGray:  #9AA6B2;
+
+}
+
+body {
+  margin: 0;
+  /* display: flex; */
+  /* place-items: center; */
+  min-width: 320px;
+  min-height: 100vh;
+}
