@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import SideBar from "../Components/SideBars/SideBar";
 import {Box,Typography,Button,Dialog,DialogTitle, Grid,Card,CardContent,
-   DialogContent,DialogActions, TextField,Avatar,Chip,Stack,Divider, Paper
+   DialogContent,DialogActions, TextField,Avatar,Chip,Stack,Divider, Paper,MenuItem
 } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import EditIcon from "@mui/icons-material/Edit";
@@ -10,54 +10,35 @@ import AddIcon from "@mui/icons-material/Add";
 import UploadIcon from "@mui/icons-material/Upload";
 import theme from "../theme/theme";
 import { createDoctor,fetchDoctors } from "../features/doctor/doctorThunk";
+import { useDispatch, useSelector } from "react-redux";
+import { useEffect } from "react";
 export default function Doctors() {
  
-  const stats = [
-    { title: "Total Doctors", value: 12 },
-    { title: "Appointments Today", value: 38 },
-    { title: "Active Devices", value: 9 },
-    { title: "Available Services", value: 15 }
-  ];
+  const dispatch = useDispatch();
+  const { doctors, loading } = useSelector((state) => state.doctors);
 
-  const [rows, setRows] = useState([
-    {
-      id: 1,
-      name: "Dr Sarah",
-      specialty: "Dermatology",
-      phone: "0991",
-      experience: 8,
-      email: "drsarah13@gmail.com",
-      photo: "https://i.pravatar.cc/150",
-      position:"Senior Dermatologist",
-      clinicHours:"9 AM - 5 PM",
-      education:"MBBS, Dermatology Specialist",
-      rating:4.8,
-      reviews:120,
-      patients:320,
-      expertise:"Acne, Laser, Skin rejuvenation",
-      description:"Expert in advanced dermatology treatments",
-      bio:"Dr Sarah has over 8 years of experience in dermatology and cosmetic procedures."
-    },
-    {
-      id: 2,
-      name: "Dr Ahmad",
-      specialty: "Laser",
-      phone: "0992",
-      experience: 5,
-      email: "drahmad@gmail.com",
-      photo: "https://i.pravatar.cc/150",
-      position:"Senior Dermatologist",
-      clinicHours:"9 AM - 5 PM",
-      education:"MBBS, Dermatology Specialist",
-      rating:4.8,
-      reviews:120,
-      patients:320,
-      expertise:"Acne, Laser, Skin rejuvenation",
-      description:"Expert in advanced dermatology treatments",
-      bio:"Dr Sarah has over 8 years of experience in dermatology and cosmetic procedures."
-    }
-  ]);
+  useEffect(() => {
+    dispatch(fetchDoctors());
+  }, [dispatch]);
 
+  const rows = doctors.map((doc) => ({
+    id: doc.doctor_id,
+    name: doc.name,
+    specialty: doc.specialty,
+    phone: doc.phone,
+    email: doc.email,
+    experience: doc.yearsOfExperience,
+    photo: doc.photo,
+    position: doc.position,
+    clinicHours: doc.clinicHours?.map(h => `${h.day} ${h.start}-${h.end}`).join(", ") || "",
+    education: doc.education,
+    rating: doc.starRating,
+    reviews: doc.patientReviews,
+    patients: doc.patientNumbers,
+    expertise: doc.clinical_expertise,
+    description: doc.description,
+    bio: doc.professionalBiography
+  }));
   const [search, setSearch] = useState("");
 
   const filteredRows = rows.filter((doctor) =>
@@ -75,10 +56,20 @@ export default function Doctors() {
     specialty: "",
     phone: "",
     experience: "",
+    password:"",
     email: "",
-    photo: ""
+    photo: "",
+    clinicHours: [
+      { day: "", start: "", end: "" }
+    ],
+    imagePreview: '',
   });
-
+  const stats = [
+    { title: "Total Doctors", value: 12 },
+    { title: "Appointments Today", value: 38 },
+    { title: "Active Devices", value: 9 },
+    { title: "Available Services", value: 15 }
+  ];
   const handleOpenAdd = () => {
     setEditDoctor(null);
     setForm({
@@ -87,10 +78,25 @@ export default function Doctors() {
       phone: "",
       experience: "",
       email: "",
-      photo: ""
+      photo: "",
+      clinicHours: [
+        { day: "", start: "", end: "" }
+      ]
     });
     setOpen(true);
   };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+ if (file) {
+    setForm({
+        ...form,
+        image: file,
+        imagePreview: URL.createObjectURL(file)
+    });
+
+  }
+};
 
   const handleEdit = (doctor) => {
     setEditDoctor(doctor);
@@ -98,20 +104,57 @@ export default function Doctors() {
     setOpen(true);
   };
 
+  // const confirmDelete = () => {
+  //   setRows(rows.filter((row) => row.id !== doctorToDelete.id));
+  //   setOpenDelete(false);
+  // };
+
   const confirmDelete = () => {
-    setRows(rows.filter((row) => row.id !== doctorToDelete.id));
     setOpenDelete(false);
   };
 
+  // const handleSave = () => {
+  //   if (editDoctor) {
+  //     setRows(rows.map((row) =>
+  //       row.id === editDoctor.id ? { ...form, id: editDoctor.id } : row
+  //     ));
+  //   } else {
+  //     setRows([...rows, { ...form, id: rows.length + 1 }]);
+  //   }
+  //   setOpen(false);
+  // };
+
   const handleSave = () => {
-    if (editDoctor) {
-      setRows(rows.map((row) =>
-        row.id === editDoctor.id ? { ...form, id: editDoctor.id } : row
-      ));
-    } else {
-      setRows([...rows, { ...form, id: rows.length + 1 }]);
+    const formData = new FormData();
+  
+    formData.append("name", form.name);
+    formData.append("email", form.email);
+    formData.append("phone", form.phone);
+    formData.append("password", form.password);
+    formData.append("position", form.position);
+    formData.append("education", form.education);
+    formData.append("clinical_expertise", form.clinical_expertise);
+    formData.append("years_of_experience", Number(form.experience));
+    formData.append("bio", form.bio);
+    // formData.append("specialty", form.specialty);
+    form.clinicHours.forEach((item, index) => {
+      formData.append(`clinicHours[${index}][day]`, item.day);
+      formData.append(`clinicHours[${index}][start]`, item.start);
+      formData.append(`clinicHours[${index}][end]`, item.end);
+    });
+    if (form.photo instanceof File) {
+      formData.append("photo", form.photo);
     }
-    setOpen(false);
+  
+    dispatch(createDoctor(formData))
+      .unwrap()
+      .then(() => {
+        dispatch(fetchDoctors()); // refresh
+        setOpen(false);
+      })
+      .catch((err) => {
+        console.log(err);
+      });
   };
 
   const handleSaveDetails = () => {
@@ -127,12 +170,22 @@ export default function Doctors() {
       field: "photo",
       headerName: "",
       width: 80,
-      renderCell: (params) => (
-        <Avatar
-          src={params.row.photo}
-          sx={{ width: 50, height: 50, mt: 1 }}
-        />
-      )
+      renderCell: (params) => {
+        const imageUrl = params.value
+          ? `https://sauncier-unsinful-shantell.ngrok-free.dev${params.value}`
+          : "";
+        return (
+          <img
+            src={imageUrl}
+            style={{
+              width: "100%",
+              height: "90%",
+              objectFit: "cover",
+              borderRadius: "4px",
+              marginTop: "4px",
+            }}
+          />
+        );}
     },
     { field: "name", headerName: "Doctor Name", flex: 1.5 },
 
@@ -323,12 +376,12 @@ value={form.name}
 onChange={(e)=>setForm({...form,name:e.target.value})}
 />
 
-<TextField
+{/* <TextField
 fullWidth
 label="Specialty"
 value={form.specialty}
 onChange={(e)=>setForm({...form,specialty:e.target.value})}
-/>
+/> */}
 </Stack>
 
 <Stack direction="row" spacing={2}>
@@ -341,9 +394,16 @@ onChange={(e)=>setForm({...form,phone:e.target.value})}
 
 <TextField
 fullWidth
+type="email"
 label="Email"
 value={form.email}
 onChange={(e)=>setForm({...form,email:e.target.value})}
+/>
+<TextField
+fullWidth
+label="Password"
+value={form.password}
+onChange={(e)=>setForm({...form,password:e.target.value})}
 />
 </Stack>
 
@@ -367,13 +427,123 @@ value={form.position}
 onChange={(e)=>setForm({...form,position:e.target.value})}
 />
 
+{/* <Stack direction="row" spacing={2}>
+<Button
+  variant="outlined"
+  onClick={() =>
+    setForm({
+      ...form,
+      clinicHours: [
+        ...form.clinicHours,
+        { day: "", start: "", end: "" }
+      ]
+    })
+  }
+>
+  Add another day ➕
+</Button>
 <TextField
-label="Clinic Hours"
-fullWidth
-value={form.clinicHours}
-onChange={(e)=>setForm({...form,clinicHours:e.target.value})}
+  select
+  label="Day"
+  value={form.day}
+  onChange={(e) => {
+    const updated = [...form.clinicHours];
+    updated[index].day = e.target.value;
+    setForm({ ...form, clinicHours: updated });
+  }}
+>
+  {["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((day) => (
+    <MenuItem key={day} value={day}>
+      {day}
+    </MenuItem>
+  ))}
+</TextField>
+
+<TextField
+  type="time"
+  label="Start"
+  value={form.start}
+  onChange={(e) => {
+    const updated = [...form.clinicHours];
+    updated[index].start = e.target.value;
+    setForm({ ...form, clinicHours: updated });
+  }}
+  InputLabelProps={{ shrink: true }}
 />
 
+<TextField
+  type="time"
+  label="End"
+  value={form.end}
+  onChange={(e) => {
+    const updated = [...form.clinicHours];
+    updated[index].end = e.target.value;
+    setForm({ ...form, clinicHours: updated });
+  }}
+  InputLabelProps={{ shrink: true }}
+/>
+</Stack> */}
+<Typography fontWeight={600}>Date in clinik</Typography>
+{form.clinicHours.map((item, index) => (
+  <Stack key={index} direction="row" spacing={2} sx={{ mb: 2 }}>
+
+    <TextField
+      select
+      label="Day"
+      value={item.day}
+      onChange={(e) => {
+        const updated = [...form.clinicHours];
+        updated[index].day = e.target.value;
+        setForm({ ...form, clinicHours: updated });
+      }}
+    >
+      {["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((day) => (
+        <MenuItem key={day} value={day}>
+          {day}
+        </MenuItem>
+      ))}
+    </TextField>
+
+    <TextField
+      type="time"
+      label="Start"
+      value={item.start}
+      onChange={(e) => {
+        const updated = [...form.clinicHours];
+        updated[index].start = e.target.value;
+        setForm({ ...form, clinicHours: updated });
+      }}
+      InputLabelProps={{ shrink: true }}
+    />
+
+    <TextField
+      type="time"
+      label="End"
+      value={item.end}
+      onChange={(e) => {
+        const updated = [...form.clinicHours];
+        updated[index].end = e.target.value;
+        setForm({ ...form, clinicHours: updated });
+      }}
+      InputLabelProps={{ shrink: true }}
+    />
+
+  </Stack>
+))}
+<Button
+  variant="outlined"
+  onClick={() =>
+    setForm((prev) => ({
+      ...prev,
+      clinicHours: [
+        ...prev.clinicHours,
+        { day: "", start: "", end: "" }
+      ]
+    }))
+  }
+>
+  Add another day ➕
+</Button>
 <TextField
 label="Education"
 fullWidth
@@ -390,45 +560,45 @@ onChange={(e)=>setForm({...form,expertise:e.target.value})}
 
 <Divider/>
 
-<Typography fontWeight={600}>Statistics</Typography>
+{/* <Typography fontWeight={600}>Statistics</Typography> */}
 
-<Stack direction="row" spacing={2}>
-<TextField
+{/* <Stack direction="row" spacing={2}> */}
+{/* <TextField
 fullWidth
 label="Patients Number"
 value={form.patients}
 onChange={(e)=>setForm({...form,patients:e.target.value})}
-/>
+/> */}
 
-<TextField
+{/* <TextField
 fullWidth
 label="Rating"
 type="number"
 inputProps={{ step: 0.1, min: 0, max: 5 }}
 value={form.rating}
 onChange={(e)=>setForm({...form,rating:e.target.value})}
-/>
+/> */}
 
-<TextField
+{/* <TextField
 fullWidth
 label="Reviews"
 value={form.reviews}
 onChange={(e)=>setForm({...form,reviews:e.target.value})}
-/>
-</Stack>
+/> */}
+{/* </Stack> */}
 
-<Divider/>
+{/* <Divider/> */}
 
 <Typography fontWeight={600}>About Doctor</Typography>
 
-<TextField
+{/* <TextField
 label="Description"
 multiline
 rows={2}
 fullWidth
 value={form.description}
 onChange={(e)=>setForm({...form,description:e.target.value})}
-/>
+/> */}
 
 <TextField
 label="Professional Biography"
@@ -440,13 +610,8 @@ onChange={(e)=>setForm({...form,bio:e.target.value})}
 />
 
 <Divider/>
-
-<TextField
-label="Photo URL"
-fullWidth
-value={form.photo}
-onChange={(e)=>setForm({...form,photo:e.target.value})}
-/>
+<Avatar src={form.imagePreview}  variant="rounded"
+ sx={{ width: 200, height: 200, borderRadius: 2, border: '2px dashed #ccc', }}/>
 <Button
   variant="outlined"
   component="label"
@@ -458,20 +623,7 @@ onChange={(e)=>setForm({...form,photo:e.target.value})}
     hidden
     type="file"
     accept="image/*"
-    onChange={(e) => {
-
-      const file = e.target.files[0];
-      const reader = new FileReader();
-
-      reader.onloadend = () => {
-        setForm({ ...form, photo: reader.result });
-      };
-
-      if (file) {
-        reader.readAsDataURL(file);
-      }
-
-    }}
+    onChange={handleImageChange}
   />
 
 </Button>

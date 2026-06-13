@@ -4,7 +4,7 @@ import api from "../../api/api";
 export const fetchDoctors = createAsyncThunk(
   "doctors/fetch",
   async () => {
-    const response = await api.get("/doctors/"); // حسب API عندك
+    const response = await api.get("/doctors/"); 
     return response.data;
   }
 );
